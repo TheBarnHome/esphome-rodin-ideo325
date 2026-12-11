@@ -9,7 +9,7 @@ substitutions:
 
 esphome:
   name: rodin-rx
-  min_version: 2026.11.3
+  min_version: 2026.11.2
   includes: [rodin_frame.h]
 
 esp32:
