@@ -1,0 +1,10 @@
+# Complément opt-in : importer avec rodin-rx.yaml et rodin-controls.yaml.
+rodin_controls:
+  require_shared_boost_gate: true
+  boost_result:
+    name: "Résultat du Boost cuisine"
+button:
+  - platform: template
+    name: "Demander le Boost cuisine"
+    on_press:
+      - lambda: id(ideo_controls).request_boost();

@@ -1,0 +1,31 @@
+# Profil Wi-Fi consommateur ; ne référencer qu'une révision intégrée et publiée.
+substitutions:
+  rodin_active_chan: !secret rodin_active_chan  # CHAn lu sur la télécommande, 0..63
+  rodin_repo: https://github.com/TheBarnHome/esphome-rodin-ideo325.git
+  rodin_ref: '<SHA_COMPLET_PUBLIE>'
+  rodin_component_source:
+    type: git
+    url: ${rodin_repo}
+    ref: ${rodin_ref}
+packages:
+  ventilation:
+    url: ${rodin_repo}
+    ref: ${rodin_ref}
+    files:
+      - rodin-rx.yaml
+      - rodin-boost.yaml
+      - rodin-controls.yaml
+      # Ajouter rodin-controls-settings.yaml uniquement avec une preuve locale de bloq OFF.
+rodin_controls:
+  require_shared_boost_gate: true
+esphome:
+  name: esp-vmc
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+api:
+  encryption:
+    key: !secret esp_vmc_api_key
+ota:
+  - platform: esphome
+    encryption: {}

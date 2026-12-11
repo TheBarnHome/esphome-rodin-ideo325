@@ -1,0 +1,22 @@
+# Compilation locale uniquement : Wi-Fi + API chiffrée, aucun déploiement.
+substitutions:
+  rodin_active_chan: '0x12'  # fixture uniquement
+  rodin_component_source:
+    type: local
+    path: ../components
+packages:
+  reception: !include ../rodin-rx.yaml
+  commandes: !include ../rodin-controls.yaml
+  boost: !include ../rodin-boost.yaml
+  reglages: !include ../rodin-controls-settings.yaml
+esphome:
+  name: rodin-controls-test
+wifi:
+  ssid: fixture-compile-only
+  password: fixture-compile-only
+api:
+  encryption:
+    key: !env_var RODIN_TEST_API_KEY
+ota:
+  - platform: esphome
+    encryption: {}

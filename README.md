@@ -1,6 +1,12 @@
 # Récepteur ESPHome pour S&P Rodin / Unelvent IDEO 325
 
-Premier essai : écouter la télécommande et la centrale avec un ESP32 et un CC1101, sans rien brancher sur la VMC. Le firmware n’envoie **aucun paquet sur la liaison 868 MHz** : ni requête au démarrage, ni acquittement, ni boost. Sur la Rodin de banc, la réception et le passage en grande vitesse ont été observés. Cela ne valide pas toute la table IDEO.
+Premier essai : écouter la télécommande et la centrale avec un ESP32 et un CC1101, sans rien brancher sur la VMC. Le profil par défaut n’envoie **aucun paquet sur la liaison 868 MHz** : ni requête au démarrage, ni acquittement, ni boost. Sur la Rodin de banc, la réception et le passage en grande vitesse ont été observés. Cela ne valide pas toute la table IDEO.
+
+## Commandes optionnelles
+
+Le [profil Home Assistant actif](rodin-controls-ha.git.example.yaml) ajoute trois demandes manuelles (températures et état) et le bouton **Demander le Boost cuisine**. Renseigner `rodin_active_chan` avec le CHAn lu sur la télécommande : le profil actif exige une synchronisation exacte 16/16, sans reprendre le canal par défaut du récepteur passif. Un Boost exige un rapport récent de petite vitesse ; un ordre Boost entendu l’invalide. L’ESP ne confirme jamais automatiquement l’effet de son envoi et ne réessaie pas. Vérifier le régime sur la VMC ; les entités RX indiquent seulement le dernier rapport reçu. La commande Boost n’a pas encore été qualifiée sur cette Rodin.
+
+Les réglages persistants sont un profil distinct verrouillé en l’absence de preuve locale de `bloq OFF`. Pour les commandes implémentées, leurs prérequis, et les fonctions dont le codage reste ambigu, voir [l’inventaire et les essais](docs/commandes.md).
 
 ## Composant ESPHome `rodin_rf`
 
@@ -70,7 +76,7 @@ Les logs contiennent le champ appareil (`dev`, en hexadécimal), le code, les de
 | Code hex | Champs exposés | Garde / interprétation |
 |---|---|---|
 | Tous, après validation | Octets bruts dans une seule entité, appareil, code, P1, P2, RSSI, LQI, écart de fréquence | Les quatre champs numériques sont en décimal dans HA. Le texte hex conserve la trame complète, même pour un code inconnu. |
-| `31`, `32` | Trois candidats température : `31/P1`, `31/P2`, `32/P1` | `dev=30`, dixièmes selon IDEO. Emplacements présumés, pas de quatrième sonde inventée ; valeurs hors 0–100 °C brutes uniquement (codage négatif inconnu). |
+| `31`, `32` | `31/P1` : extraction ; `31/P2` : air neuf ; `32/P1` : extérieur | Correspondance confirmée par Tristan sur sa Rodin. `dev=30`, dixièmes de °C. Cette validation porte sur l’emplacement, pas sur l’étalonnage ni le codage des températures négatives. Le firmware actuel conserve les libellés historiques « présumé(e) » ; hors 0–100 °C, seuls les mots bruts sont disponibles. |
 | `33` | Code vitesse, code bypass, octet marche | `dev=30` ; bypass = quartet haut de P2, marche = octet bas (`FF` selon IDEO). Pas d’affirmation de mouvement réel. |
 | `3A` | Index jour, heure, minute | Pas de date civile reconstruite ; bornes 0–7, 0–23, 0–59. |
 | `3B`, `3C`, `3D`, `41` | Programme, consignes petite/grande vitesse, vacances | P1 lorsque P2 vaut zéro ; valeurs de messages, pas des confirmations. |

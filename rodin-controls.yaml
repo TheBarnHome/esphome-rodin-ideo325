@@ -1,0 +1,29 @@
+# Complément opt-in de rodin-rx.yaml. Un seul bouton = une seule demande.
+cc1101:
+  sync_mode: 16/16
+  sync0: ${rodin_active_chan}
+
+external_components:
+  - source: ${rodin_component_source}
+    components: [rodin_controls]
+
+rodin_controls:
+  id: ideo_controls
+  cc1101_id: rodin_radio
+  chan: ${rodin_active_chan}
+  result:
+    name: "Résultat dernière commande IDEO"
+
+button:
+  - platform: template
+    name: "Demander les températures 31"
+    on_press:
+      - lambda: id(ideo_controls).temperatures_31();
+  - platform: template
+    name: "Demander les températures 32"
+    on_press:
+      - lambda: id(ideo_controls).temperatures_32();
+  - platform: template
+    name: "Demander l’état 33"
+    on_press:
+      - lambda: id(ideo_controls).status_request();

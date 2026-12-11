@@ -1,0 +1,38 @@
+# Complément de rodin-controls.yaml : uniquement avec une preuve locale de bloq OFF.
+# Les boutons n'ont aucun état présumé et les actions ne restaurent aucune valeur.
+button:
+  - platform: template
+    name: "Demander l’activation du mode absence"
+    on_press:
+      - lambda: id(ideo_controls).away(true);
+  - platform: template
+    name: "Demander l’annulation du mode absence"
+    on_press:
+      - lambda: id(ideo_controls).away(false);
+  - platform: template
+    name: "Demander le seuil filtre usine 2750 tr par minute"
+    disabled_by_default: true
+    entity_category: config
+    on_press:
+      - lambda: id(ideo_controls).factory_filter_threshold();
+api:
+  actions:
+    - action: regler_petite_vitesse
+      variables:
+        debit_prescrit_m3h: int
+        grande_lue_sur_afficheur_m3h: int
+      then:
+        - lambda: id(ideo_controls).low_airflow(debit_prescrit_m3h, grande_lue_sur_afficheur_m3h);
+    - action: regler_grande_vitesse
+      variables:
+        debit_prescrit_m3h: int
+        petite_lue_sur_afficheur_m3h: int
+      then:
+        - lambda: id(ideo_controls).high_airflow(debit_prescrit_m3h, petite_lue_sur_afficheur_m3h);
+    - action: regler_horloge
+      variables:
+        jour_de_programme: int
+        heure: int
+        minute: int
+      then:
+        - lambda: id(ideo_controls).clock(jour_de_programme, heure, minute);
