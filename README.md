@@ -1,6 +1,6 @@
 # Récepteur ESPHome pour S&P Rodin / Unelvent IDEO 325
 
-Premier essai : écouter la télécommande et la centrale avec un ESP32 et un CC1101, sans rien brancher sur la VMC. Le firmware n’envoie **aucun paquet sur la liaison 868 MHz** : ni requête au démarrage, ni acquittement, ni boost. Compatibilité Rodin **à confirmer sur le matériel**.
+Premier essai : écouter la télécommande et la centrale avec un ESP32 et un CC1101, sans rien brancher sur la VMC. Le firmware n’envoie **aucun paquet sur la liaison 868 MHz** : ni requête au démarrage, ni acquittement, ni boost. Sur la Rodin de banc, la réception et le passage en grande vitesse ont été observés. Cela ne valide pas toute la table IDEO.
 
 ## Composant ESPHome `rodin_rf`
 
@@ -17,7 +17,7 @@ rodin_rf:
     name: "Signal de la dernière trame valide"
 ```
 
-Les trois capteurs sont optionnels. Sans eux, les journaux restent disponibles si `logger:` est activé. Pour utiliser le composant seul, charger `rodin_rf` via `external_components` depuis une révision figée de ce dépôt, puis reprendre le profil radio de `rodin-rx.yaml` (mode paquet, longueur fixe de 16 octets).
+Toutes les entités sont optionnelles ; cet extrait ne montre que les trois diagnostics historiques. Sans eux, les journaux restent disponibles si `logger:` est activé. Pour utiliser le composant seul, charger `rodin_rf` via `external_components` depuis une révision figée de ce dépôt, puis reprendre le profil radio de `rodin-rx.yaml` (mode paquet, longueur fixe de 16 octets).
 
 ## Import Git et migration d’`esp-vmc`
 
@@ -61,7 +61,29 @@ sh tests/git-import.sh  # Vérifie les sources générées face à un components
 3. Noter le petit débit initial, l’heure d’un appui sur le boost d’origine et celle du changement d’état affiché. Conserver les lignes `rodin` avant et après. Une trame silencieuse au repos n’est pas une preuve d’incompatibilité.
 4. Comparer les lignes `code=31`, `32`, `33` (codes en hexadécimal) aux valeurs et transitions observées. Les requêtes et réponses peuvent toutes deux être valides : **ne pas interpréter une demande comme une mesure**. Si aucun paquet n’est reçu, vérifier d’abord SPI/GDO0, antenne 868 MHz et `CHAn`.
 
-Les logs contiennent le champ appareil (`dev`, en hexadécimal), le code, les deux mots de données, la trame brute, le RSSI et le LQI. Le décodeur vérifie la longueur (16 octets), les délimiteurs, la somme et le format des mots avant publication. Le profil HA expose les compteurs de trames valides/rejetées et le RSSI de la dernière trame valide. Les compteurs repartent à chaque démarrage ; ils ne sont publiés qu’au premier événement de leur type. Aucune entité de température ou de vitesse avant recoupement terrain. Les tests hôte utilisent des vecteurs synthétiques, pas des captures Rodin.
+Les logs contiennent le champ appareil (`dev`, en hexadécimal), le code, les deux mots de données, la trame brute, le RSSI et le LQI. Le décodeur vérifie la longueur (16 octets), les délimiteurs, la somme et le format des mots avant publication. Les compteurs repartent à chaque démarrage.
+
+## Champs en réception
+
+`rodin-rx.yaml` déclare toutes les entités ci-dessous ; aucune action HA, émission ou interrogation de la VMC. Seule **Dernière vitesse reconnue** est un état utilisateur : petite ou grande, selon le dernier `dev=30 code=33` (hex) portant `0001 00FF` ou `0000 00FF`. Ce n’est ni une mesure de débit, ni une garantie de fraîcheur. Une trame `94` ne suffit jamais à le modifier. Les autres entités sont des **diagnostics de trames**, pas des positions de volets ou des réglages confirmés de la machine.
+
+| Code hex | Champs exposés | Garde / interprétation |
+|---|---|---|
+| Tous, après validation | Octets bruts dans une seule entité, appareil, code, P1, P2, RSSI, LQI, écart de fréquence | Les quatre champs numériques sont en décimal dans HA. Le texte hex conserve la trame complète, même pour un code inconnu. |
+| `31`, `32` | Trois candidats température : `31/P1`, `31/P2`, `32/P1` | `dev=30`, dixièmes selon IDEO. Emplacements présumés, pas de quatrième sonde inventée ; valeurs hors 0–100 °C brutes uniquement (codage négatif inconnu). |
+| `33` | Code vitesse, code bypass, octet marche | `dev=30` ; bypass = quartet haut de P2, marche = octet bas (`FF` selon IDEO). Pas d’affirmation de mouvement réel. |
+| `3A` | Index jour, heure, minute | Pas de date civile reconstruite ; bornes 0–7, 0–23, 0–59. |
+| `3B`, `3C`, `3D`, `41` | Programme, consignes petite/grande vitesse, vacances | P1 lorsque P2 vaut zéro ; valeurs de messages, pas des confirmations. |
+| `40`, `42` | Forçage bypass et durée ; réglage bypass et réglage ventilation associé | Garde IDEO : P2 ≤ 24 h ou ≤ 325, respectivement. |
+| `59` | Seuil de l’alarme filtre (tr/min selon IDEO) | P2 nul ; ce n’est **pas** une alarme filtre actif/inactif. |
+| Autres (dont `3E`, `3F`, `58`, `5A`–`5D`, `80`, `94`) | Trame et mots bruts uniquement | Pas de sens physique démontré. |
+
+Une paire `0000 0000` est conservée en brut mais ne met aucune entité interprétée à jour : requête et valeur nulle peuvent être indiscernables. Les diagnostics de réglage acceptent les identifiants `30` et `31` sans attribuer un rôle à l’émetteur ; les trois températures et l’état `33` exigent `30`. Chaque entité garde sa dernière valeur reçue jusqu’à la suivante ou au redémarrage. Pour tester la logique indépendamment de la radio :
+
+```sh
+c++ -std=c++17 -Wall -Wextra -Werror tests/fields_test.cpp -o "${TMPDIR:-.}/rodin-fields-test"
+"${TMPDIR:-.}/rodin-fields-test"
+```
 
 ## Licence
 

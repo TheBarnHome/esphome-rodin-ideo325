@@ -51,7 +51,62 @@ rodin_rf:
     name: "Trames valides depuis démarrage"
   rejected_frames:
     id: rx_rejected
+    filters:
+      - heartbeat: 60s  # Publier le dernier total même si la radio est redevenue silencieuse.
+      - delta: 0        # Ne pas republier un total inchangé.
     name: "Trames rejetées depuis démarrage"
   rssi:
     id: rx_rssi
     name: "Signal de la dernière trame valide"
+  speed:
+    name: "Dernière vitesse reconnue"
+  raw_frame:
+    name: "Dernière trame valide (hex)"
+  device:
+    name: "Identifiant appareil RX"
+  code:
+    name: "Code RX"
+  param1:
+    name: "Premier mot RX"
+  param2:
+    name: "Second mot RX"
+  lqi:
+    name: "Qualité LQI"
+  freq_offset:
+    name: "Écart de fréquence RX"
+  t31_p1:
+    name: "Estimation 31/P1 — extraction présumée"
+  t31_p2:
+    name: "Estimation 31/P2 — air neuf présumé"
+  t32_p1:
+    name: "Estimation 32/P1 — extérieur présumé"
+  fan_code:
+    name: "Code vitesse 33"
+  bypass_code:
+    name: "Code bypass 33"
+  run_byte:
+    name: "Octet marche 33 (255 = ON selon IDEO)"
+  clock_day:
+    name: "Jour radio 3A"
+  clock_hour:
+    name: "Heure radio 3A"
+  clock_minute:
+    name: "Minute radio 3A"
+  schedule:
+    name: "Code programme 3B"
+  low_setting:
+    name: "Réglage petite vitesse 3C"
+  high_setting:
+    name: "Réglage grande vitesse 3D"
+  force_code:
+    name: "Code forçage bypass 40"
+  force_hours:
+    name: "Durée forçage bypass 40"
+  holiday_code:
+    name: "Code vacances 41"
+  bypass_setting:
+    name: "Réglage bypass 42"
+  bypass_fan:
+    name: "Réglage ventilation bypass 42"
+  filter_threshold:
+    name: "Seuil alarme filtre 59"
