@@ -1,0 +1,8 @@
+# Banc USB dans un clone local : composant et profil issus du même arbre de travail.
+substitutions:
+  rodin_component_source:
+    type: local
+    path: components
+
+packages:
+  receiver: !include rodin-rx.yaml

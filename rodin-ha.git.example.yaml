@@ -1,0 +1,25 @@
+# À copier chez le consommateur. Remplacer le marqueur par le SHA publié contenant rodin_rf.
+substitutions:
+  rodin_repo: https://github.com/TheBarnHome/esphome-rodin-ideo325.git
+  rodin_ref: '<SHA_COMPLET_PUBLIE>'
+  rodin_component_source:
+    type: git
+    url: ${rodin_repo}
+    ref: ${rodin_ref}
+
+packages:
+  receiver:
+    url: ${rodin_repo}
+    ref: ${rodin_ref}
+    files: [rodin-rx.yaml]
+
+esphome:
+  name: esp-vmc
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret esp_vmc_api_key

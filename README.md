@@ -2,6 +2,33 @@
 
 Premier essai : écouter la télécommande et la centrale avec un ESP32 et un CC1101, sans rien brancher sur la VMC. Le firmware n’envoie **aucun paquet sur la liaison 868 MHz** : ni requête au démarrage, ni acquittement, ni boost. Compatibilité Rodin **à confirmer sur le matériel**.
 
+## Composant ESPHome `rodin_rf`
+
+Le pilote natif `cc1101:` configure la radio ; `rodin_rf:` s’abonne aux paquets reçus. Il ne contient ni commande ni référence à un émetteur. Dans le package `rodin-rx.yaml`, le bloc suivant suffit pour le décodage (aucune lambda) :
+
+```yaml
+rodin_rf:
+  cc1101_id: rodin_radio
+  valid_frames:
+    name: "Trames valides depuis démarrage"
+  rejected_frames:
+    name: "Trames rejetées depuis démarrage"
+  rssi:
+    name: "Signal de la dernière trame valide"
+```
+
+Les trois capteurs sont optionnels. Sans eux, les journaux restent disponibles si `logger:` est activé. Pour utiliser le composant seul, charger `rodin_rf` via `external_components` depuis une révision figée de ce dépôt, puis reprendre le profil radio de `rodin-rx.yaml` (mode paquet, longueur fixe de 16 octets).
+
+## Import Git et migration d’`esp-vmc`
+
+`rodin-rx.yaml` est le profil commun. Il exige `rodin_component_source` : aucun chemin local par défaut. Pour un nœud hors du clone, suivre [`rodin-ha.git.example.yaml`](rodin-ha.git.example.yaml). La même URL (`rodin_repo`) et le même SHA (`rodin_ref`) servent à importer le YAML et à charger `rodin_rf` avec `type: git`. Le dossier `components/` voisin du YAML du nœud n’intervient pas.
+
+Pour migrer `esp-vmc`, ne pas changer son pin actuel `59df059` tant que le correctif n’est pas publié : cette ancienne révision ne fournit pas `rodin_rf`. Après publication :
+
+1. Dans le YAML du nœud, ajouter les trois substitutions `rodin_repo`, `rodin_ref` et `rodin_component_source` de l’exemple Git. Remplacer `<SHA_COMPLET_PUBLIE>` par le SHA complet du commit publié contenant le nouveau profil **et** le composant ; ne pas utiliser de branche.
+2. Dans l’entrée `packages` existante, remplacer l’URL et le `ref` littéraux par `${rodin_repo}` et `${rodin_ref}`. Conserver `files: [rodin-rx.yaml]`. Ne pas importer `rodin-usb.yaml` à distance et ne pas ajouter de deuxième `external_components` pour `rodin_rf`.
+3. Conserver le nom du nœud, ses substitutions de broches et de `rodin_chan`, le Wi-Fi et la clé API existants. Valider avec `esphome config esp-vmc.yaml` puis `esphome compile esp-vmc.yaml` ; ces commandes ne flashent pas le nœud.
+
 ## Matériel de banc
 
 Exemple de configuration pour un **ESP32 DevKit classique** (`esp32dev`) et un module CC1101 **adapté à la bande 868 MHz** avec antenne correspondante et broche GDO0 accessible. Les GPIO ci-dessous sont un exemple de compilation, pas un brochage confirmé pour ta carte. Vérifier les marquages réels avant raccordement, hors tension, logique et alimentation 3,3 V ; ne pas alimenter le module en 5 V.
@@ -16,19 +43,20 @@ Le numéro **CHAn** affiché dans le menu installateur est l’octet bas du mot 
 
 ## Compiler et tester sans flasher
 
-Dans un clone du dépôt, avec ESPHome **2026.11.3** et un compilateur C++17 :
+Dans un clone du dépôt, avec ESPHome **2026.11.2** et un compilateur C++17 :
 
 ```sh
 c++ -std=c++17 -Wall -Wextra -Werror tests/frame_test.cpp -o "${TMPDIR:-.}/rodin-frame-test"
 "${TMPDIR:-.}/rodin-frame-test"
-esphome compile rodin-rx.yaml
+esphome compile rodin-usb.yaml
+sh tests/git-import.sh  # Vérifie les sources générées face à un components/ concurrent.
 ```
 
-`rodin-rx.yaml` est le banc USB : ni Wi-Fi, ni API, ni OTA. Pour Home Assistant, copier `rodin-ha.example.yaml` vers `rodin-ha.local.yaml` à côté du package et créer un `secrets.yaml` local (`wifi_ssid`, `wifi_password`, `api_encryption_key`, clé ESPHome de 32 octets en base64). Compiler ce fichier local à la place du banc. Les secrets, captures et builds ne vont pas dans Git.
+`rodin-usb.yaml` est l’entrée locale du banc USB : elle utilise le composant du clone, sans Wi-Fi, API ni OTA. Pour Home Assistant dans ce même clone, copier `rodin-ha.example.yaml` vers `rodin-ha.local.yaml` à la racine et créer un `secrets.yaml` local (`wifi_ssid`, `wifi_password`, `api_encryption_key`, clé ESPHome de 32 octets en base64). Si une ancienne copie locale inclut `rodin-rx.yaml`, remplacer cet `!include` par `!include rodin-usb.yaml`. Compiler avec `esphome compile rodin-ha.local.yaml`. Les secrets, captures et builds ne vont pas dans Git.
 
 ## Premier relevé terrain
 
-1. Une fois la carte et son brochage vérifiés et le firmware USB installé, ouvrir les logs série (`esphome logs rodin-rx.yaml --device <port_USB>`). Vérifier que le CC1101 est reconnu. Un identifiant SPI valide ne prouve pas la réception radio.
+1. Une fois la carte et son brochage vérifiés et le firmware USB installé, ouvrir les logs série (`esphome logs rodin-usb.yaml --device <port_USB>`). Vérifier que le CC1101 est reconnu. Un identifiant SPI valide ne prouve pas la réception radio.
 2. Noter `CHAn`. Avec la télécommande **d’origine**, afficher `tEnP` et noter l’heure et les trois températures de gauche à droite : extraction, prise d’air extérieur, rejet.
 3. Noter le petit débit initial, l’heure d’un appui sur le boost d’origine et celle du changement d’état affiché. Conserver les lignes `rodin` avant et après. Une trame silencieuse au repos n’est pas une preuve d’incompatibilité.
 4. Comparer les lignes `code=31`, `32`, `33` (codes en hexadécimal) aux valeurs et transitions observées. Les requêtes et réponses peuvent toutes deux être valides : **ne pas interpréter une demande comme une mesure**. Si aucun paquet n’est reçu, vérifier d’abord SPI/GDO0, antenne 868 MHz et `CHAn`.

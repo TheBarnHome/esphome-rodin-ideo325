@@ -1,4 +1,4 @@
-# Banc USB uniquement. Exemple ESP32 DevKit classique ; adapter les broches avant flash.
+# Profil partagé. Le consommateur choisit explicitement la source de rodin_rf.
 substitutions:
   rodin_chan: '0x00'  # CHAn du menu installateur, octet bas du mot de synchronisation.
   rf_clk: GPIO18
@@ -10,7 +10,10 @@ substitutions:
 esphome:
   name: rodin-rx
   min_version: 2026.11.2
-  includes: [rodin_frame.h]
+
+external_components:
+  - source: ${rodin_component_source}
+    components: [rodin_rf]
 
 esp32:
   board: esp32dev
@@ -24,6 +27,7 @@ spi:
   mosi_pin: ${rf_mosi}
 
 cc1101:
+  id: rodin_radio
   cs_pin: ${rf_cs}
   gdo0_pin: ${rf_gdo0}
   frequency: 868.3352MHz
@@ -39,40 +43,15 @@ cc1101:
   packet_length: 16
   whitening: false
   crc_enable: false
-  on_packet:
-    - lambda: |-
-        static uint32_t accepted = 0;
-        static uint32_t rejected = 0;
-        rodin::Frame f{};
-        if (!rodin::decode(x.data(), x.size(), f)) {
-          id(rx_rejected).publish_state(++rejected);
-          ESP_LOGD("rodin", "Rejet : %s", format_hex_pretty(x).c_str());
-          return;
-        }
-        id(rx_valid).publish_state(++accepted);
-        id(rx_rssi).publish_state(rssi);
-        ESP_LOGI("rodin", "RX #%u dev=%02X code=%02X p1=%04X p2=%04X RSSI=%.1f LQI=%u raw=%s",
-                 (unsigned) accepted, f.device, f.code, f.first, f.second, rssi, lqi,
-                 format_hex_pretty(x).c_str());
 
-sensor:
-  - platform: template
+rodin_rf:
+  cc1101_id: rodin_radio
+  valid_frames:
     id: rx_valid
     name: "Trames valides depuis démarrage"
-    accuracy_decimals: 0
-    update_interval: never
-    entity_category: diagnostic
-  - platform: template
+  rejected_frames:
     id: rx_rejected
     name: "Trames rejetées depuis démarrage"
-    accuracy_decimals: 0
-    update_interval: never
-    entity_category: diagnostic
-  - platform: template
+  rssi:
     id: rx_rssi
     name: "Signal de la dernière trame valide"
-    unit_of_measurement: dBm
-    device_class: signal_strength
-    accuracy_decimals: 1
-    update_interval: never
-    entity_category: diagnostic

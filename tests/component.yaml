@@ -1,0 +1,24 @@
+# Fixture minimale sans entités optionnelles.
+esphome:
+  name: rodin-component-test
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [rodin_rf]
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
+cc1101:
+  id: radio
+  cs_pin: GPIO27
+  gdo0_pin: GPIO26
+  packet_mode: true
+  packet_length: 16
+rodin_rf:
+  cc1101_id: radio

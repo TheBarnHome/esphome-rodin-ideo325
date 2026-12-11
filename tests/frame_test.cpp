@@ -1,4 +1,4 @@
-#include "../rodin_frame.h"
+#include "../components/rodin_rf/rodin_frame.h"
 #include <array>
 #include <cassert>
 #include <cstdio>
