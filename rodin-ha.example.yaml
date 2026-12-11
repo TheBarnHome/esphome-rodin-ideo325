@@ -1,0 +1,11 @@
+# Copier à la racine en rodin-ha.local.yaml (ignoré par git).
+packages:
+  receiver: !include rodin-rx.yaml
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret api_encryption_key

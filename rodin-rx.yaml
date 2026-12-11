@@ -1,0 +1,78 @@
+# Banc USB uniquement. Exemple ESP32 DevKit classique ; adapter les broches avant flash.
+substitutions:
+  rodin_chan: '0x00'  # CHAn du menu installateur, octet bas du mot de synchronisation.
+  rf_clk: GPIO18
+  rf_miso: GPIO19
+  rf_mosi: GPIO23
+  rf_cs: GPIO27
+  rf_gdo0: GPIO26
+
+esphome:
+  name: rodin-rx
+  min_version: 2026.11.3
+  includes: [rodin_frame.h]
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+spi:
+  clk_pin: ${rf_clk}
+  miso_pin: ${rf_miso}
+  mosi_pin: ${rf_mosi}
+
+cc1101:
+  cs_pin: ${rf_cs}
+  gdo0_pin: ${rf_gdo0}
+  frequency: 868.3352MHz
+  modulation_type: 2-FSK
+  symbol_rate: 9596
+  filter_bandwidth: 406.25kHz
+  fsk_deviation: 76.172kHz
+  channel: 0
+  sync_mode: 15/16
+  sync1: 0x2D
+  sync0: ${rodin_chan}
+  packet_mode: true
+  packet_length: 16
+  whitening: false
+  crc_enable: false
+  on_packet:
+    - lambda: |-
+        static uint32_t accepted = 0;
+        static uint32_t rejected = 0;
+        rodin::Frame f{};
+        if (!rodin::decode(x.data(), x.size(), f)) {
+          id(rx_rejected).publish_state(++rejected);
+          ESP_LOGD("rodin", "Rejet : %s", format_hex_pretty(x).c_str());
+          return;
+        }
+        id(rx_valid).publish_state(++accepted);
+        id(rx_rssi).publish_state(rssi);
+        ESP_LOGI("rodin", "RX #%u dev=%02X code=%02X p1=%04X p2=%04X RSSI=%.1f LQI=%u raw=%s",
+                 (unsigned) accepted, f.device, f.code, f.first, f.second, rssi, lqi,
+                 format_hex_pretty(x).c_str());
+
+sensor:
+  - platform: template
+    id: rx_valid
+    name: "Trames valides depuis démarrage"
+    accuracy_decimals: 0
+    update_interval: never
+    entity_category: diagnostic
+  - platform: template
+    id: rx_rejected
+    name: "Trames rejetées depuis démarrage"
+    accuracy_decimals: 0
+    update_interval: never
+    entity_category: diagnostic
+  - platform: template
+    id: rx_rssi
+    name: "Signal de la dernière trame valide"
+    unit_of_measurement: dBm
+    device_class: signal_strength
+    accuracy_decimals: 1
+    update_interval: never
+    entity_category: diagnostic
