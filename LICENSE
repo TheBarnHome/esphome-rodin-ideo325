@@ -1,0 +1,15 @@
+Licences du projet esphome-rodin-ideo325
+
+Les fichiers originaux de ce dépôt suivent la même répartition que le projet
+ESPHome (https://github.com/esphome/esphome/blob/dev/LICENSE) :
+
+- Code C/C++, en-têtes et tests C++ (.c, .cpp, .h, .hpp, .tcc, .ino) :
+  GNU General Public License, version 3 uniquement (GPL-3.0-only).
+  Texte intégral : LICENSES/GPL-3.0-only.txt.
+- Autres fichiers originaux, notamment Python, configurations YAML, scripts
+  shell et documentation : MIT. Texte intégral : LICENSES/MIT.txt.
+
+La licence applicable dépend du fichier ; il ne s’agit pas d’un choix entre
+les deux licences pour un même fichier. Les textes de licence et les éléments
+de tiers restent soumis à leurs propres conditions. Les projets cités comme
+références ne sont pas relicenciés par ce dépôt.

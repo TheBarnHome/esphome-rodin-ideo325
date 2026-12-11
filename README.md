@@ -63,6 +63,10 @@ sh tests/git-import.sh  # Vérifie les sources générées face à un components
 
 Les logs contiennent le champ appareil (`dev`, en hexadécimal), le code, les deux mots de données, la trame brute, le RSSI et le LQI. Le décodeur vérifie la longueur (16 octets), les délimiteurs, la somme et le format des mots avant publication. Le profil HA expose les compteurs de trames valides/rejetées et le RSSI de la dernière trame valide. Les compteurs repartent à chaque démarrage ; ils ne sont publiés qu’au premier événement de leur type. Aucune entité de température ou de vitesse avant recoupement terrain. Les tests hôte utilisent des vecteurs synthétiques, pas des captures Rodin.
 
+## Licence
+
+Le code C/C++ (y compris les en-têtes et les tests) est sous **GPL-3.0-only** ; le Python, les YAML, les scripts shell et la documentation du projet sont sous **MIT**. Voir [LICENSE](LICENSE) pour le périmètre et les textes complets. Cette répartition suit [celle d’ESPHome](https://github.com/esphome/esphome/blob/dev/LICENSE). Les projets radio cités ci-dessous restent des références, pas du code couvert par notre licence.
+
 ## Références
 
 - [lattic/rf2mqtt : protocole IDEO et profil CC1101](https://github.com/lattic/rf2mqtt/blob/main/firmware/IdeoManager.cpp)
